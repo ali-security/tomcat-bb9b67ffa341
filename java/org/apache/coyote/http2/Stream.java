@@ -593,7 +593,12 @@ class Stream extends AbstractNonZeroStream implements HeaderEmitter {
 
 
     final boolean receivedEndOfHeaders() throws ConnectionException {
+        /*
+         * Every request must provide an authority (either an :authority pseudo header or a host header). An invalid
+         * authority leaves the server name unset but is flagged as a bad request and will trigger a 400 response.
+         */
         if (coyoteRequest.getMethod() == null || coyoteRequest.scheme().isNull() ||
+                coyoteRequest.serverName().isNull() && coyoteRequest.getNote(Request.NOTE_BAD_REQUEST) == null ||
                 !Method.CONNECT.equals(coyoteRequest.getMethod()) && coyoteRequest.requestURI().isNull()) {
             throw new ConnectionException(sm.getString("stream.header.required", getConnectionId(), getIdAsString()),
                     Http2Error.PROTOCOL_ERROR);
